@@ -366,9 +366,9 @@ footer{background:var(--ivory-soft);border-top:1px solid var(--line);padding:5re
     + '<path d="M44 37 L104 38 M124 46 L160 38 M180 46 L216 38" stroke="'+C.asta+'" stroke-width="1" opacity=".6" fill="none"/>'
     + trineo + reno(68) + reno(124) + reno(180) + '</svg>';
 
-  /* cascabeles: los genera el navegador, apagados por defecto; la elección se recuerda entre páginas */
+  /* cascabeles: los genera el navegador, encendidos por defecto (la campanita los apaga); la elección se recuerda entre páginas */
   var ctx = null, CLAVE = 'rs-cascabeles';
-  function activo(){ try { return localStorage.getItem(CLAVE) === '1'; } catch(e){ return false; } }
+  function activo(){ try { return localStorage.getItem(CLAVE) !== '0'; } catch(e){ return true; } }
   function audio(){
     if(!ctx){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return null; ctx = new AC(); }
     if(ctx.state === 'suspended') ctx.resume();
@@ -432,12 +432,21 @@ footer{background:var(--ivory-soft);border-top:1px solid var(--line);padding:5re
       });
       acc.insertBefore(b, acc.firstChild);
     }
-    /* con la opción ya activada en otra página, el audio arranca con el primer toque */
-    addEventListener('pointerdown', function(){ if(activo()) audio(); }, {once:true});
+    /* los navegadores no dejan sonar nada hasta que la persona toca la página:
+       con su primer toque o clic (fuera de la campanita) suenan los cascabeles solos */
+    var primerToque = function(e){
+      ['pointerdown','keydown','touchend'].forEach(function(n){ removeEventListener(n, primerToque, true); });
+      var enBoton = e.target && e.target.closest && e.target.closest('.cascabel-btn');
+      if(!activo() || enBoton){ if(activo()) audio(); return; }
+      var a = audio(); if(!a) return;
+      if(a.state === 'running') cascabeles(); else a.resume().then(cascabeles);
+    };
+    ['pointerdown','keydown','touchend'].forEach(function(n){ addEventListener(n, primerToque, true); });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', poner); else poner();
 })();
 </script>
+
 
 
 
